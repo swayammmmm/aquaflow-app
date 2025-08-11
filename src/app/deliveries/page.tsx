@@ -20,8 +20,8 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
-import { seedDatabase } from '@/lib/seed';
+import { collection, getDocs, DocumentData, Timestamp, query } from 'firebase/firestore';
+import { ScheduleDeliveryDialog } from '@/components/schedule-delivery-dialog';
 
 type Delivery = {
     id: string;
@@ -33,9 +33,9 @@ type Delivery = {
 }
 
 async function getDeliveries(): Promise<Delivery[]> {
-    await seedDatabase();
     const deliveriesCollection = collection(db, 'deliveries');
-    const deliveriesSnapshot = await getDocs(deliveriesCollection);
+    const q = query(deliveriesCollection);
+    const deliveriesSnapshot = await getDocs(q);
     
     if (deliveriesSnapshot.empty) {
         return [];
@@ -73,10 +73,12 @@ export default async function DeliveriesPage() {
         title="Deliveries"
         description="Schedule and track all your deliveries."
       >
-        <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Schedule Delivery
-        </Button>
+        <ScheduleDeliveryDialog>
+          <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Schedule Delivery
+          </Button>
+        </ScheduleDeliveryDialog>
       </PageHeader>
       
       <Tabs defaultValue="all">

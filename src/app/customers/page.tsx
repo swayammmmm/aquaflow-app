@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Card,
   CardContent,
@@ -21,9 +23,9 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { seedDatabase } from '@/lib/seed';
 import { getCustomers as getCustomersFromDb, Customer } from '@/lib/services/customer-service';
 import { AddCustomerDialog } from '@/components/add-customer-dialog';
+import { useEffect, useState } from 'react';
 
 type CustomerRow = {
     id: string;
@@ -34,23 +36,25 @@ type CustomerRow = {
     dueAmount: number;
 }
 
-async function getCustomers(): Promise<CustomerRow[]> {
-    await seedDatabase();
-    const customers = await getCustomersFromDb();
-    
-    return customers.map(customer => ({
-        id: customer.id || 'N/A',
-        name: customer.name,
-        phone: customer.phone,
-        address: `${customer.address.street}, ${customer.address.area}, ${customer.address.city} - ${customer.address.pincode}`,
-        status: customer.status,
-        dueAmount: (customer as any).balance || 0,
-    }));
-}
+export default function CustomersPage() {
+  const [customers, setCustomers] = useState<CustomerRow[]>([]);
 
+    useEffect(() => {
+        async function loadCustomers() {
+            const fetchedCustomers = await getCustomersFromDb();
+            const customerRows = fetchedCustomers.map(customer => ({
+                id: customer.id || 'N/A',
+                name: customer.name,
+                phone: customer.phone,
+                address: `${customer.address.street}, ${customer.address.area}, ${customer.address.city} - ${customer.address.pincode}`,
+                status: customer.status,
+                dueAmount: (customer as any).balance || 0,
+            }));
+            setCustomers(customerRows);
+        }
+        loadCustomers();
+    }, []);
 
-export default async function CustomersPage() {
-  const customers = await getCustomers();
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">

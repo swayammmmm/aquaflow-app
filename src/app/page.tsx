@@ -26,8 +26,8 @@ import {
 } from 'lucide-react';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData, Timestamp, query, orderBy, limit } from 'firebase/firestore';
-import { seedDatabase } from '@/lib/seed';
 import { AddCustomerDialog } from '@/components/add-customer-dialog';
+import { ScheduleDeliveryDialog } from '@/components/schedule-delivery-dialog';
 
 const statCards = [
   {
@@ -65,7 +65,6 @@ type Delivery = {
 }
 
 async function getRecentDeliveries(): Promise<Delivery[]> {
-    await seedDatabase();
     const deliveriesCol = collection(db, 'deliveries');
     const q = query(deliveriesCol, orderBy('scheduledDate', 'desc'), limit(5));
     const snapshot = await getDocs(q);
@@ -110,10 +109,12 @@ export default async function Dashboard() {
               New Customer
             </Button>
           </AddCustomerDialog>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            New Delivery
-          </Button>
+          <ScheduleDeliveryDialog>
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              New Delivery
+            </Button>
+          </ScheduleDeliveryDialog>
         </div>
       </PageHeader>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
