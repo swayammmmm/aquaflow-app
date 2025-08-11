@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useTransition } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Camera, QrCode, AlertCircle } from 'lucide-react';
+import { Camera, QrCode, AlertCircle, Loader2 } from 'lucide-react';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 import { Input } from '@/components/ui/input';
+import { scanJarDelivery, scanJarReturn } from '@/lib/services/jar-tracking-service';
 
 export default function ScannerClient() {
   const { toast } = useToast();
@@ -17,6 +18,7 @@ export default function ScannerClient() {
   const [scanType, setScanType] = useState<'delivery' | 'return'>('delivery');
   const [customerId, setCustomerId] = useState('');
   const [isScanning, setIsScanning] = useState(false);
+  const [isProcessing, startTransition] = useTransition();
   
   useEffect(() => {
     return () => {
@@ -28,15 +30,39 @@ export default function ScannerClient() {
   }, []);
 
   const onScanSuccess = (decodedText: string) => {
+    stopScan(); // Stop the camera immediately
     setScanResult(decodedText);
-    toast({
-      title: "Scan Successful!",
-      description: `Scanned QR Code: ${decodedText}`,
+    
+    startTransition(async () => {
+      let result;
+      if (scanType === 'delivery') {
+        if (!customerId) {
+          toast({
+            variant: 'destructive',
+            title: 'Customer ID Required',
+            description: 'Cannot process delivery scan without a customer ID.',
+          });
+          return;
+        }
+        result = await scanJarDelivery(decodedText, customerId);
+      } else {
+        result = await scanJarReturn(decodedText);
+      }
+
+      if (result.success) {
+        toast({
+          title: "Scan Processed Successfully!",
+          description: result.message,
+          className: "bg-accent text-accent-foreground",
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: "Processing Failed",
+          description: result.message,
+        });
+      }
     });
-    stopScan();
-    // Here you would call your JarTrackingService
-    // e.g. scanJarDelivery(decodedText, customerId) or scanJarReturn(decodedText)
-    console.log(`Scanned ${decodedText} for ${scanType} ` + (scanType === 'delivery' ? `to customer ${customerId}`: ''));
   };
 
   const onScanFailure = (error: any) => {
@@ -52,6 +78,7 @@ export default function ScannerClient() {
         });
         return;
     }
+    setScanResult(null); // Clear previous scan result
 
     try {
         await Html5Qrcode.getCameras();
@@ -63,6 +90,7 @@ export default function ScannerClient() {
           {
             fps: 10,
             qrbox: { width: 250, height: 250 },
+            useBarCodeDetectorIfSupported: true,
           },
           onScanSuccess,
           onScanFailure
@@ -92,6 +120,8 @@ export default function ScannerClient() {
     }
   };
 
+  const isActionDisabled = isScanning || isProcessing;
+
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <Card>
@@ -102,7 +132,11 @@ export default function ScannerClient() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <label className="text-sm font-medium">Scan Type</label>
-            <Select value={scanType} onValueChange={(value) => setScanType(value as 'delivery' | 'return')}>
+            <Select 
+                value={scanType} 
+                onValueChange={(value) => setScanType(value as 'delivery' | 'return')}
+                disabled={isActionDisabled}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Select scan type" />
               </SelectTrigger>
@@ -121,15 +155,20 @@ export default function ScannerClient() {
                     placeholder="Enter Customer ID (e.g., CUST-001)" 
                     value={customerId}
                     onChange={(e) => setCustomerId(e.target.value)}
-                    disabled={isScanning}
+                    disabled={isActionDisabled}
                 />
             </div>
           )}
           
           <div>
             {!isScanning ? (
-              <Button onClick={startScan} className="w-full">
-                <Camera className="mr-2 h-4 w-4" /> Start Scanning
+              <Button onClick={startScan} className="w-full" disabled={isProcessing}>
+                {isProcessing ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Camera className="mr-2 h-4 w-4" />
+                )}
+                {isProcessing ? 'Processing...' : 'Start Scanning'}
               </Button>
             ) : (
               <Button onClick={stopScan} variant="destructive" className="w-full">
