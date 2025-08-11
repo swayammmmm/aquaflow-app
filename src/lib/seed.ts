@@ -1,7 +1,7 @@
 // NOTE: This is a one-time script to seed the database with initial data.
 // In a real production environment, you would use a more robust migration strategy.
 'use server';
-import { collection, writeBatch, getDocs, DocumentData } from 'firebase/firestore';
+import { collection, writeBatch, getDocs, DocumentData, doc } from 'firebase/firestore';
 import { db } from './firebase';
 
 const customers = [
@@ -51,7 +51,7 @@ async function seedCollection(collectionName: string, data: DocumentData[]) {
         console.log(`Seeding ${collectionName}...`);
         const batch = writeBatch(db);
         data.forEach(item => {
-            const docRef = collectionRef.doc(item.id);
+            const docRef = doc(db, collectionName, item.id);
             batch.set(docRef, item);
         });
         await batch.commit();
