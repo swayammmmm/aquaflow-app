@@ -20,17 +20,40 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { collection, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
 
-async function getInvoices(): Promise<DocumentData[]> {
+type Invoice = {
+    id: string;
+    customer: string;
+    date: string;
+    amount: number;
+    status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+}
+
+async function getInvoices(): Promise<Invoice[]> {
     await seedDatabase();
     const invoicesCollection = collection(db, 'invoices');
-    const snapshot = await getDocs(invoicesCollection);
-    if (snapshot.empty) {
+    const invoicesSnapshot = await getDocs(invoicesCollection);
+    if (invoicesSnapshot.empty) {
         return [];
     }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    const customersCollection = collection(db, 'customers');
+    const customersSnapshot = await getDocs(customersCollection);
+    const customersData = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    return invoicesSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const customer = customersData.find(c => c.id === data.customerId);
+        return {
+            id: doc.id,
+            customer: customer?.name || 'Unknown Customer',
+            date: (data.createdAt as Timestamp).toDate().toLocaleDateString(),
+            amount: data.amount,
+            status: data.status,
+        };
+    });
 }
 
 
@@ -52,7 +75,7 @@ export default async function BillingPage() {
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="paid">Paid</TabsTrigger>
-            <TabsTrigger value="due">Due</TabsTrigger>
+            <TabsTrigger value="sent">Sent</TabsTrigger>
             <TabsTrigger value="overdue">Overdue</TabsTrigger>
           </TabsList>
           <TabsContent value="all">
@@ -72,25 +95,25 @@ export default async function BillingPage() {
                         <TableBody>
                         {invoices.map((invoice) => (
                             <TableRow key={invoice.id}>
-                            <TableCell className="font-medium">{invoice.id}</TableCell>
+                            <TableCell className="font-medium">{invoice.id.substring(0,7)}</TableCell>
                             <TableCell>{invoice.customer}</TableCell>
                             <TableCell>{invoice.date}</TableCell>
                             <TableCell>₹{invoice.amount}</TableCell>
                             <TableCell>
                                 <Badge
                                     variant={
-                                        invoice.status === 'Paid'
+                                        invoice.status === 'paid'
                                         ? 'default'
-                                        : invoice.status === 'Due'
+                                        : invoice.status === 'sent'
                                         ? 'secondary'
                                         : 'destructive'
                                     }
                                     className={
-                                        invoice.status === 'Paid'
-                                        ? 'bg-accent text-accent-foreground'
-                                        : invoice.status === 'Overdue'
-                                        ? 'bg-destructive/20 text-destructive'
-                                        : ''
+                                        invoice.status === 'paid'
+                                        ? 'bg-accent text-accent-foreground capitalize'
+                                        : invoice.status === 'overdue'
+                                        ? 'bg-destructive/20 text-destructive capitalize'
+                                        : 'capitalize'
                                     }
                                 >
                                     {invoice.status}

@@ -24,14 +24,39 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
 
-async function getInventory(): Promise<DocumentData[]> {
+type InventoryItem = {
+  id: string;
+  product: string;
+  price: number;
+  stock: number;
+  circulation: number;
+  total: number;
+}
+
+async function getInventory(): Promise<InventoryItem[]> {
     await seedDatabase();
     const inventoryCollection = collection(db, 'inventory');
-    const snapshot = await getDocs(inventoryCollection);
-    if (snapshot.empty) {
+    const inventorySnapshot = await getDocs(inventoryCollection);
+    if (inventorySnapshot.empty) {
         return [];
     }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    const productsCollection = collection(db, 'products');
+    const productsSnapshot = await getDocs(productsCollection);
+    const productsData = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    return inventorySnapshot.docs.map(doc => {
+        const data = doc.data();
+        const product = productsData.find(p => p.id === data.productId);
+        return {
+            id: doc.id,
+            product: product?.name || 'Unknown Product',
+            price: product?.basePrice || 0,
+            stock: data.availableStock,
+            circulation: data.jarsInCirculation,
+            total: data.totalStock,
+        };
+    });
 }
 
 export default async function InventoryPage() {

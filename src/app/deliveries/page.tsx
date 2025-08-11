@@ -20,17 +20,48 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { collection, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
 
-async function getDeliveries(): Promise<DocumentData[]> {
+type Delivery = {
+    id: string;
+    customer: string;
+    address: string;
+    date: string;
+    staff: string;
+    status: string;
+}
+
+async function getDeliveries(): Promise<Delivery[]> {
     await seedDatabase();
     const deliveriesCollection = collection(db, 'deliveries');
-    const snapshot = await getDocs(deliveriesCollection);
-    if (snapshot.empty) {
+    const deliveriesSnapshot = await getDocs(deliveriesCollection);
+    
+    if (deliveriesSnapshot.empty) {
         return [];
     }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    
+    const customersCollection = collection(db, 'customers');
+    const customersSnapshot = await getDocs(customersCollection);
+    const customersData = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    const staffCollection = collection(db, 'staff');
+    const staffSnapshot = await getDocs(staffCollection);
+    const staffData = staffSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    return deliveriesSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const customer = customersData.find(c => c.id === data.customerId);
+        const staff = staffData.find(s => s.id === data.staffId);
+        return {
+            id: doc.id,
+            customer: customer?.name || 'Unknown Customer',
+            address: `${data.address.street}, ${data.address.city}`,
+            date: (data.scheduledDate as Timestamp).toDate().toLocaleDateString(),
+            staff: staff?.name || 'Unassigned',
+            status: data.status.charAt(0).toUpperCase() + data.status.slice(1).replace('_', ' '),
+        }
+    });
 }
 
 
@@ -51,10 +82,10 @@ export default async function DeliveriesPage() {
       <Tabs defaultValue="all">
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="out_for_delivery">Out for Delivery</TabsTrigger>
+            <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
+            <TabsTrigger value="in_transit">In Transit</TabsTrigger>
             <TabsTrigger value="delivered">Delivered</TabsTrigger>
-            <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+            <TabsTrigger value="failed">Failed</TabsTrigger>
           </TabsList>
           <TabsContent value="all">
             <Card>
@@ -84,14 +115,14 @@ export default async function DeliveriesPage() {
                                     variant={
                                         delivery.status === 'Delivered'
                                         ? 'default'
-                                        : delivery.status === 'Pending'
+                                        : delivery.status === 'Scheduled'
                                         ? 'secondary'
                                         : 'outline'
                                     }
                                     className={
                                         delivery.status === 'Delivered'
                                         ? 'bg-accent text-accent-foreground'
-                                        : delivery.status === 'Cancelled'
+                                        : delivery.status === 'Failed'
                                         ? 'bg-destructive/20 text-destructive'
                                         : ''
                                     }

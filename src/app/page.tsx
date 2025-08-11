@@ -25,7 +25,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { collection, getDocs, DocumentData, Timestamp, query, orderBy, limit } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
 
 const statCards = [
@@ -55,14 +55,41 @@ const statCards = [
   },
 ];
 
-async function getRecentDeliveries(): Promise<DocumentData[]> {
+type Delivery = {
+  id: string;
+  customer: string;
+  address: string;
+  status: string;
+  amount: number;
+}
+
+async function getRecentDeliveries(): Promise<Delivery[]> {
     await seedDatabase();
-    const recentDeliveriesCollection = collection(db, 'recentDeliveries');
-    const snapshot = await getDocs(recentDeliveriesCollection);
+    const deliveriesCol = collection(db, 'deliveries');
+    const q = query(deliveriesCol, orderBy('scheduledDate', 'desc'), limit(5));
+    const snapshot = await getDocs(q);
+    
     if (snapshot.empty) {
         return [];
     }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    const customerPromises = snapshot.docs.map(doc => getDocs(collection(db, 'customers')));
+    const customerSnapshots = await Promise.all(customerPromises);
+    const customersData = customerSnapshots.flatMap(snap => snap.docs.map(d => ({id: d.id, ...d.data()})));
+
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      const customer = customersData.find(c => c.id === data.customerId);
+      const totalAmount = data.products.reduce((acc: number, p: any) => acc + (p.price * p.quantity), 0);
+
+      return {
+        id: doc.id,
+        customer: customer?.name || 'Unknown Customer',
+        address: `${data.address.street}, ${data.address.city}`,
+        status: data.status.charAt(0).toUpperCase() + data.status.slice(1).replace('_', ' '),
+        amount: totalAmount,
+      };
+    });
 }
 
 
@@ -131,7 +158,7 @@ export default async function Dashboard() {
                       variant={
                         delivery.status === 'Delivered'
                           ? 'default'
-                          : delivery.status === 'Pending'
+                          : delivery.status === 'Scheduled'
                           ? 'secondary'
                           : 'outline'
                       }

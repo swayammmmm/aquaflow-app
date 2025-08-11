@@ -25,15 +25,33 @@ import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
 
+type Customer = {
+    id: string;
+    name: string;
+    phone: string;
+    address: string;
+    status: 'active' | 'inactive' | 'suspended';
+    dueAmount: number;
+}
 
-async function getCustomers(): Promise<DocumentData[]> {
+async function getCustomers(): Promise<Customer[]> {
     await seedDatabase();
     const customersCollection = collection(db, 'customers');
     const snapshot = await getDocs(customersCollection);
     if (snapshot.empty) {
         return [];
     }
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            name: data.name,
+            phone: data.phone,
+            address: `${data.address.street}, ${data.address.area}, ${data.address.city} - ${data.address.pincode}`,
+            status: data.status,
+            dueAmount: data.balance,
+        }
+    });
 }
 
 
@@ -82,7 +100,7 @@ export default async function CustomersPage() {
                   <TableCell>{customer.phone}</TableCell>
                   <TableCell className="text-muted-foreground">{customer.address}</TableCell>
                   <TableCell>
-                    <Badge variant={customer.status === 'Active' ? 'default' : 'secondary'} className={customer.status === 'Active' ? 'bg-accent text-accent-foreground' : ''}>
+                    <Badge variant={customer.status === 'active' ? 'default' : 'secondary'} className={customer.status === 'active' ? 'bg-accent text-accent-foreground capitalize' : 'capitalize'}>
                         {customer.status}
                     </Badge>
                   </TableCell>
