@@ -25,36 +25,71 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData, Timestamp, query, orderBy, limit } from 'firebase/firestore';
+import { collection, getDocs, DocumentData, Timestamp, query, orderBy, limit, where, getCountFromServer } from 'firebase/firestore';
 import { AddCustomerDialog } from '@/components/add-customer-dialog';
 import { ScheduleDeliveryDialog } from '@/components/schedule-delivery-dialog';
 
-const statCards = [
-  {
-    title: 'Active Customers',
-    value: '1,204',
-    icon: Users,
-    change: '+15.2% from last month',
-  },
-  {
-    title: 'Pending Payments',
-    value: '₹1,50,230',
-    icon: CreditCard,
-    change: '+8.7% from last month',
-  },
-  {
-    title: "Today's Deliveries",
-    value: '82',
-    icon: Truck,
-    change: '22 completed',
-  },
-  {
-    title: 'Inventory Status',
-    value: '500 Jars',
-    icon: Package,
-    change: '120 in circulation',
-  },
-];
+type StatCard = {
+  title: string;
+  value: string;
+  icon: React.ElementType;
+  change: string;
+}
+
+async function getDashboardStats(): Promise<StatCard[]> {
+    // 1. Active Customers
+    const activeCustomersQuery = query(collection(db, 'customers'), where('status', '==', 'active'));
+    const activeCustomersSnapshot = await getCountFromServer(activeCustomersQuery);
+    const activeCustomersCount = activeCustomersSnapshot.data().count;
+
+    // 2. Pending Payments
+    const pendingInvoicesQuery = query(collection(db, 'invoices'), where('status', 'in', ['sent', 'overdue']));
+    const pendingInvoicesSnapshot = await getDocs(pendingInvoicesQuery);
+    const pendingPayments = pendingInvoicesSnapshot.docs.reduce((sum, doc) => sum + doc.data().amount, 0);
+
+    // 3. Today's Deliveries
+    const today = new Date();
+    const startOfToday = new Date(today.setHours(0, 0, 0, 0));
+    const endOfToday = new Date(today.setHours(23, 59, 59, 999));
+    
+    const deliveriesTodayQuery = query(collection(db, 'deliveries'), where('scheduledDate', '>=', Timestamp.fromDate(startOfToday)), where('scheduledDate', '<=', Timestamp.fromDate(endOfToday)));
+    const deliveriesTodaySnapshot = await getDocs(deliveriesTodayQuery);
+    const todaysDeliveriesCount = deliveriesTodaySnapshot.size;
+    const completedDeliveriesCount = deliveriesTodaySnapshot.docs.filter(doc => doc.data().status === 'delivered').length;
+
+    // 4. Inventory Status
+    const inventorySnapshot = await getDocs(collection(db, 'inventory'));
+    const totalAvailableStock = inventorySnapshot.docs.reduce((sum, doc) => sum + doc.data().availableStock, 0);
+    const totalInCirculation = inventorySnapshot.docs.reduce((sum, doc) => sum + doc.data().jarsInCirculation, 0);
+
+    return [
+        {
+            title: 'Active Customers',
+            value: activeCustomersCount.toString(),
+            icon: Users,
+            change: 'Live data',
+        },
+        {
+            title: 'Pending Payments',
+            value: `₹${pendingPayments.toLocaleString('en-IN')}`,
+            icon: CreditCard,
+            change: 'Outstanding balance',
+        },
+        {
+            title: "Today's Deliveries",
+            value: todaysDeliveriesCount.toString(),
+            icon: Truck,
+            change: `${completedDeliveriesCount} completed`,
+        },
+        {
+            title: 'Inventory Status',
+            value: `${totalAvailableStock} Jars`,
+            icon: Package,
+            change: `${totalInCirculation} in circulation`,
+        },
+    ];
+}
+
 
 type Delivery = {
   id: string;
@@ -94,7 +129,10 @@ async function getRecentDeliveries(): Promise<Delivery[]> {
 
 
 export default async function Dashboard() {
-  const recentDeliveries = await getRecentDeliveries();
+  const [recentDeliveries, statCards] = await Promise.all([
+    getRecentDeliveries(),
+    getDashboardStats(),
+  ]);
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
