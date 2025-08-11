@@ -1,9 +1,6 @@
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,20 +19,27 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { seedDatabase } from '@/lib/seed';
 
-const invoices = [
-    { id: 'INV-001', customer: 'Ravi Kumar', date: '2024-07-28', amount: '₹1250', status: 'Paid' },
-    { id: 'INV-002', customer: 'Sunita Sharma', date: '2024-07-28', amount: '₹550', status: 'Due' },
-    { id: 'INV-003', customer: 'Priya Patel', date: '2024-07-29', amount: '₹120', status: 'Due' },
-    { id: 'INV-004', customer: 'Anjali Gupta', date: '2024-07-20', amount: '₹800', status: 'Overdue' },
-    { id: 'INV-005', customer: 'Arjun Singh', date: '2024-07-27', amount: '₹300', status: 'Paid' },
-];
+async function getInvoices(): Promise<DocumentData[]> {
+    await seedDatabase();
+    const invoicesCollection = collection(db, 'invoices');
+    const snapshot = await getDocs(invoicesCollection);
+    if (snapshot.empty) {
+        return [];
+    }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
 
-export default function BillingPage() {
+
+export default async function BillingPage() {
+  const invoices = await getInvoices();
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
       <PageHeader
-        title="Billing &amp; Invoices"
+        title="Billing & Invoices"
         description="Manage your invoices and track payments."
       >
         <Button>
@@ -71,7 +75,7 @@ export default function BillingPage() {
                             <TableCell className="font-medium">{invoice.id}</TableCell>
                             <TableCell>{invoice.customer}</TableCell>
                             <TableCell>{invoice.date}</TableCell>
-                            <TableCell>{invoice.amount}</TableCell>
+                            <TableCell>₹{invoice.amount}</TableCell>
                             <TableCell>
                                 <Badge
                                     variant={

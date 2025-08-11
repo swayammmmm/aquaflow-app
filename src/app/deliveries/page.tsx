@@ -1,9 +1,6 @@
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,16 +19,23 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { seedDatabase } from '@/lib/seed';
 
-const deliveries = [
-    { id: 'DEL001', customer: 'Ravi Kumar', address: '123, MG Road, Bangalore', date: '2024-07-28', status: 'Delivered', staff: 'Mohan' },
-    { id: 'DEL002', customer: 'Sunita Sharma', address: '456, Park Street, Kolkata', date: '2024-07-28', status: 'Out for Delivery', staff: 'Suresh' },
-    { id: 'DEL003', customer: 'Priya Patel', address: '101, Connaught Place, New Delhi', date: '2024-07-29', status: 'Pending', staff: 'Ramesh' },
-    { id: 'DEL004', customer: 'Anjali Gupta', address: '234, Anna Salai, Chennai', date: '2024-07-29', status: 'Pending', staff: 'Ramesh' },
-    { id: 'DEL005', customer: 'Arjun Singh', address: '789, Juhu Beach, Mumbai', date: '2024-07-27', status: 'Cancelled', staff: 'Mohan' },
-];
+async function getDeliveries(): Promise<DocumentData[]> {
+    await seedDatabase();
+    const deliveriesCollection = collection(db, 'deliveries');
+    const snapshot = await getDocs(deliveriesCollection);
+    if (snapshot.empty) {
+        return [];
+    }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
 
-export default function DeliveriesPage() {
+
+export default async function DeliveriesPage() {
+  const deliveries = await getDeliveries();
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
       <PageHeader

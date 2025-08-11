@@ -24,6 +24,9 @@ import {
   PlusCircle,
   UserPlus,
 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { seedDatabase } from '@/lib/seed';
 
 const statCards = [
   {
@@ -52,40 +55,20 @@ const statCards = [
   },
 ];
 
-const recentDeliveries = [
-  {
-    customer: 'Amit Sharma',
-    address: 'A-123, Sector 62, Noida',
-    status: 'Delivered',
-    amount: '₹250',
-  },
-  {
-    customer: 'Priya Singh',
-    address: 'B-45, Phase 3, Mohali',
-    status: 'Pending',
-    amount: '₹150',
-  },
-  {
-    customer: 'Rajesh Kumar',
-    address: 'Flat 501, Sunshine Apartments, Delhi',
-    status: 'Delivered',
-    amount: '₹250',
-  },
-  {
-    customer: 'Sunita Devi',
-    address: 'House 7, Green Park, Delhi',
-    status: 'Out for Delivery',
-    amount: '₹500',
-  },
-  {
-    customer: 'Vikram Singh',
-    address: 'C-9, Industrial Area, Gurgaon',
-    status: 'Cancelled',
-    amount: '₹0',
-  },
-];
+async function getRecentDeliveries(): Promise<DocumentData[]> {
+    await seedDatabase();
+    const recentDeliveriesCollection = collection(db, 'recentDeliveries');
+    const snapshot = await getDocs(recentDeliveriesCollection);
+    if (snapshot.empty) {
+        return [];
+    }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
 
-export default function Dashboard() {
+
+export default async function Dashboard() {
+  const recentDeliveries = await getRecentDeliveries();
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
       <PageHeader
@@ -138,7 +121,7 @@ export default function Dashboard() {
             </TableHeader>
             <TableBody>
               {recentDeliveries.map((delivery) => (
-                <TableRow key={delivery.customer}>
+                <TableRow key={delivery.id}>
                   <TableCell className="font-medium">
                     {delivery.customer}
                   </TableCell>
@@ -163,7 +146,7 @@ export default function Dashboard() {
                       {delivery.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{delivery.amount}</TableCell>
+                  <TableCell className="text-right">₹{delivery.amount}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

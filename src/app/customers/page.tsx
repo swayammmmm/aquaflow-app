@@ -1,9 +1,7 @@
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,16 +21,25 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { seedDatabase } from '@/lib/seed';
 
-const customers = [
-    { name: 'Ravi Kumar', phone: '+91 9876543210', address: '123, MG Road, Bangalore', status: 'Active', dueAmount: '₹0' },
-    { name: 'Sunita Sharma', phone: '+91 8765432109', address: '456, Park Street, Kolkata', status: 'Active', dueAmount: '₹550' },
-    { name: 'Arjun Singh', phone: '+91 7654321098', address: '789, Juhu Beach, Mumbai', status: 'Inactive', dueAmount: '₹0' },
-    { name: 'Priya Patel', phone: '+91 6543210987', address: '101, Connaught Place, New Delhi', status: 'Active', dueAmount: '₹120' },
-    { name: 'Anjali Gupta', phone: '+91 9123456789', address: '234, Anna Salai, Chennai', status: 'Active', dueAmount: '₹0' },
-];
 
-export default function CustomersPage() {
+async function getCustomers(): Promise<DocumentData[]> {
+    await seedDatabase();
+    const customersCollection = collection(db, 'customers');
+    const snapshot = await getDocs(customersCollection);
+    if (snapshot.empty) {
+        return [];
+    }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
+
+
+export default async function CustomersPage() {
+  const customers = await getCustomers();
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
       <PageHeader
@@ -70,7 +77,7 @@ export default function CustomersPage() {
             </TableHeader>
             <TableBody>
               {customers.map((customer) => (
-                <TableRow key={customer.phone}>
+                <TableRow key={customer.id}>
                   <TableCell className="font-medium">{customer.name}</TableCell>
                   <TableCell>{customer.phone}</TableCell>
                   <TableCell className="text-muted-foreground">{customer.address}</TableCell>
@@ -79,7 +86,7 @@ export default function CustomersPage() {
                         {customer.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{customer.dueAmount}</TableCell>
+                  <TableCell className="text-right">₹{customer.dueAmount}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

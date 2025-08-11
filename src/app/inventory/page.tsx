@@ -20,15 +20,23 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Progress } from '@/components/ui/progress';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, DocumentData } from 'firebase/firestore';
+import { seedDatabase } from '@/lib/seed';
 
-const inventory = [
-    { product: '20L Water Jar', price: '₹80', stock: 450, total: 600, circulation: 150 },
-    { product: '10L Water Jar', price: '₹50', stock: 200, total: 300, circulation: 100 },
-    { product: '5L Water Bottle', price: '₹30', stock: 800, total: 1000, circulation: 200 },
-    { product: '1L Water Bottle (Case of 12)', price: '₹120', stock: 1500, total: 2000, circulation: 500 },
-];
+async function getInventory(): Promise<DocumentData[]> {
+    await seedDatabase();
+    const inventoryCollection = collection(db, 'inventory');
+    const snapshot = await getDocs(inventoryCollection);
+    if (snapshot.empty) {
+        return [];
+    }
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+}
 
-export default function InventoryPage() {
+export default async function InventoryPage() {
+  const inventory = await getInventory();
+
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
       <PageHeader
@@ -58,9 +66,9 @@ export default function InventoryPage() {
             </TableHeader>
             <TableBody>
               {inventory.map((item) => (
-                <TableRow key={item.product}>
+                <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.product}</TableCell>
-                  <TableCell>{item.price}</TableCell>
+                  <TableCell>₹{item.price}</TableCell>
                   <TableCell>{item.stock}</TableCell>
                   <TableCell className="text-muted-foreground">{item.circulation}</TableCell>
                   <TableCell>
