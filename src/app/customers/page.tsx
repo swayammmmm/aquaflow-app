@@ -21,11 +21,11 @@ import {
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, DocumentData } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
+import { getCustomers as getCustomersFromDb, Customer } from '@/lib/services/customer-service';
+import { AddCustomerDialog } from '@/components/add-customer-dialog';
 
-type Customer = {
+type CustomerRow = {
     id: string;
     name: string;
     phone: string;
@@ -34,24 +34,18 @@ type Customer = {
     dueAmount: number;
 }
 
-async function getCustomers(): Promise<Customer[]> {
+async function getCustomers(): Promise<CustomerRow[]> {
     await seedDatabase();
-    const customersCollection = collection(db, 'customers');
-    const snapshot = await getDocs(customersCollection);
-    if (snapshot.empty) {
-        return [];
-    }
-    return snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            name: data.name,
-            phone: data.phone,
-            address: `${data.address.street}, ${data.address.area}, ${data.address.city} - ${data.address.pincode}`,
-            status: data.status,
-            dueAmount: data.balance,
-        }
-    });
+    const customers = await getCustomersFromDb();
+    
+    return customers.map(customer => ({
+        id: customer.id || 'N/A',
+        name: customer.name,
+        phone: customer.phone,
+        address: `${customer.address.street}, ${customer.address.area}, ${customer.address.city} - ${customer.address.pincode}`,
+        status: customer.status,
+        dueAmount: (customer as any).balance || 0,
+    }));
 }
 
 
@@ -69,10 +63,12 @@ export default async function CustomersPage() {
                 <FileDown className="mr-2 h-4 w-4" />
                 Export
             </Button>
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Customer
-            </Button>
+            <AddCustomerDialog>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Customer
+                </Button>
+            </AddCustomerDialog>
         </div>
       </PageHeader>
       <Card>

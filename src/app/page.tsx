@@ -27,6 +27,7 @@ import {
 import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData, Timestamp, query, orderBy, limit } from 'firebase/firestore';
 import { seedDatabase } from '@/lib/seed';
+import { AddCustomerDialog } from '@/components/add-customer-dialog';
 
 const statCards = [
   {
@@ -73,9 +74,9 @@ async function getRecentDeliveries(): Promise<Delivery[]> {
         return [];
     }
 
-    const customerPromises = snapshot.docs.map(doc => getDocs(collection(db, 'customers')));
-    const customerSnapshots = await Promise.all(customerPromises);
-    const customersData = customerSnapshots.flatMap(snap => snap.docs.map(d => ({id: d.id, ...d.data()})));
+    const customersCollection = collection(db, 'customers');
+    const customersSnapshot = await getDocs(customersCollection);
+    const customersData = customersSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
     return snapshot.docs.map(doc => {
       const data = doc.data();
@@ -103,10 +104,12 @@ export default async function Dashboard() {
         description="Here's a snapshot of your business today."
       >
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <UserPlus className="mr-2 h-4 w-4" />
-            New Customer
-          </Button>
+          <AddCustomerDialog>
+            <Button variant="outline">
+              <UserPlus className="mr-2 h-4 w-4" />
+              New Customer
+            </Button>
+          </AddCustomerDialog>
           <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             New Delivery
