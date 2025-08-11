@@ -22,7 +22,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Progress } from '@/components/ui/progress';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData } from 'firebase/firestore';
-import { seedDatabase } from '@/lib/seed';
 
 type InventoryItem = {
   id: string;
@@ -34,7 +33,6 @@ type InventoryItem = {
 }
 
 async function getInventory(): Promise<InventoryItem[]> {
-    await seedDatabase();
     const inventoryCollection = collection(db, 'inventory');
     const inventorySnapshot = await getDocs(inventoryCollection);
     if (inventorySnapshot.empty) {

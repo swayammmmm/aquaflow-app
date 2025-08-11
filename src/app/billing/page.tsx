@@ -21,7 +21,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, DocumentData, Timestamp } from 'firebase/firestore';
-import { seedDatabase } from '@/lib/seed';
 
 type Invoice = {
     id: string;
@@ -32,7 +31,6 @@ type Invoice = {
 }
 
 async function getInvoices(): Promise<Invoice[]> {
-    await seedDatabase();
     const invoicesCollection = collection(db, 'invoices');
     const invoicesSnapshot = await getDocs(invoicesCollection);
     if (invoicesSnapshot.empty) {
