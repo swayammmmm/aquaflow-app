@@ -134,17 +134,6 @@ const invoices = [
     },
 ];
 
-// This data is not part of the main schema, but used on the dashboard.
-// We can remove it or adapt it later.
-const recentDeliveries = [
-  { id: 'REC-001', customer: 'Amit Sharma', address: 'A-123, Sector 62, Noida', status: 'Delivered', amount: 250 },
-  { id: 'REC-002', customer: 'Priya Singh', address: 'B-45, Phase 3, Mohali', status: 'Pending', amount: 150 },
-  { id: 'REC-003', customer: 'Rajesh Kumar', address: 'Flat 501, Sunshine Apartments, Delhi', status: 'Delivered', amount: 250 },
-  { id: 'REC-004', customer: 'Sunita Devi', address: 'House 7, Green Park, Delhi', status: 'Out for Delivery', amount: 500 },
-  { id: 'REC-005', customer: 'Vikram Singh', address: 'C-9, Industrial Area, Gurgaon', status: 'Cancelled', amount: 0 },
-];
-
-
 async function seedCollection(collectionName: string, data: DocumentData[]) {
     const collectionRef = collection(db, collectionName);
     const snapshot = await getDocs(collectionRef);
@@ -170,7 +159,6 @@ export async function seedDatabase() {
             seedCollection('deliveries', deliveries),
             seedCollection('inventory', inventory),
             seedCollection('invoices', invoices),
-            seedCollection('recentDeliveries', recentDeliveries),
         ]);
         console.log('Database seeding completed successfully.');
         return { success: true };
