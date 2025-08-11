@@ -1,0 +1,93 @@
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from '@/components/ui/table';
+import PageHeader from '@/components/page-header';
+import {
+  PlusCircle,
+  MoreHorizontal
+} from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Progress } from '@/components/ui/progress';
+
+const inventory = [
+    { product: '20L Water Jar', price: '₹80', stock: 450, total: 600, circulation: 150 },
+    { product: '10L Water Jar', price: '₹50', stock: 200, total: 300, circulation: 100 },
+    { product: '5L Water Bottle', price: '₹30', stock: 800, total: 1000, circulation: 200 },
+    { product: '1L Water Bottle (Case of 12)', price: '₹120', stock: 1500, total: 2000, circulation: 500 },
+];
+
+export default function InventoryPage() {
+  return (
+    <div className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6">
+      <PageHeader
+        title="Inventory"
+        description="Track your products and jar stock levels."
+      >
+        <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Product
+        </Button>
+      </PageHeader>
+      <Card>
+        <CardHeader>
+          <CardTitle>Product Stock</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>In Stock</TableHead>
+                <TableHead>In Circulation</TableHead>
+                <TableHead className="w-[200px]">Stock Level</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {inventory.map((item) => (
+                <TableRow key={item.product}>
+                  <TableCell className="font-medium">{item.product}</TableCell>
+                  <TableCell>{item.price}</TableCell>
+                  <TableCell>{item.stock}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.circulation}</TableCell>
+                  <TableCell>
+                    <Progress value={(item.stock / item.total) * 100} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Open menu</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem>Edit Product</DropdownMenuItem>
+                            <DropdownMenuItem>Update Stock</DropdownMenuItem>
+                            <DropdownMenuItem>View History</DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
