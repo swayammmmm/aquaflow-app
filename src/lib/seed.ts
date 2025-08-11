@@ -1,40 +1,141 @@
 // NOTE: This is a one-time script to seed the database with initial data.
 // In a real production environment, you would use a more robust migration strategy.
 'use server';
-import { collection, writeBatch, getDocs, DocumentData, doc } from 'firebase/firestore';
+import { collection, writeBatch, getDocs, DocumentData, doc, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 
 const customers = [
-    { id: 'CUST-001', name: 'Ravi Kumar', phone: '+91 9876543210', address: '123, MG Road, Bangalore', status: 'Active', dueAmount: 0 },
-    { id: 'CUST-002', name: 'Sunita Sharma', phone: '+91 8765432109', address: '456, Park Street, Kolkata', status: 'Active', dueAmount: 550 },
-    { id: 'CUST-003', name: 'Arjun Singh', phone: '+91 7654321098', address: '789, Juhu Beach, Mumbai', status: 'Inactive', dueAmount: 0 },
-    { id: 'CUST-004', name: 'Priya Patel', phone: '+91 6543210987', address: '101, Connaught Place, New Delhi', status: 'Active', dueAmount: 120 },
-    { id: 'CUST-005', name: 'Anjali Gupta', phone: '+91 9123456789', address: '234, Anna Salai, Chennai', status: 'Active', dueAmount: 0 },
+    {
+        id: 'CUST-001',
+        name: 'Ravi Kumar',
+        email: 'ravi.kumar@example.com',
+        phone: '+91 9876543210',
+        address: {
+            street: '123, MG Road',
+            area: 'Koramangala',
+            city: 'Bangalore',
+            pincode: '560034',
+        },
+        status: 'active',
+        balance: 0,
+        subscriptions: [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
+    {
+        id: 'CUST-002',
+        name: 'Sunita Sharma',
+        email: 'sunita.sharma@example.com',
+        phone: '+91 8765432109',
+        address: {
+            street: '456, Park Street',
+            area: 'Park Circus',
+            city: 'Kolkata',
+            pincode: '700016',
+        },
+        status: 'active',
+        balance: 550,
+        subscriptions: [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
+    {
+        id: 'CUST-003',
+        name: 'Priya Patel',
+        email: 'priya.patel@example.com',
+        phone: '+91 6543210987',
+        address: {
+            street: 'F-Block, Inner Circle',
+            area: 'Connaught Place',
+            city: 'New Delhi',
+            pincode: '110001',
+        },
+        status: 'active',
+        balance: 120,
+        subscriptions: [],
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
 ];
 
+const products = [
+    { id: 'PROD-001', name: '20L Water Jar', size: '20L', type: 'jar', basePrice: 80, deposit: 150, isActive: true },
+    { id: 'PROD-002', name: '10L Water Jar', size: '10L', type: 'jar', basePrice: 50, deposit: 100, isActive: true },
+    { id: 'PROD-003', name: '5L Water Bottle', size: '5L', type: 'bottle', basePrice: 30, isActive: true },
+    { id: 'PROD-004', name: '1L Water Bottle', size: '1L', type: 'bottle', basePrice: 10, isActive: true },
+]
+
 const deliveries = [
-    { id: 'DEL001', customer: 'Ravi Kumar', address: '123, MG Road, Bangalore', date: '2024-07-28', status: 'Delivered', staff: 'Mohan' },
-    { id: 'DEL002', customer: 'Sunita Sharma', address: '456, Park Street, Kolkata', date: '2024-07-28', status: 'Out for Delivery', staff: 'Suresh' },
-    { id: 'DEL003', customer: 'Priya Patel', address: '101, Connaught Place, New Delhi', date: '2024-07-29', status: 'Pending', staff: 'Ramesh' },
-    { id: 'DEL004', customer: 'Anjali Gupta', address: '234, Anna Salai, Chennai', date: '2024-07-29', status: 'Pending', staff: 'Ramesh' },
-    { id: 'DEL005', customer: 'Arjun Singh', address: '789, Juhu Beach, Mumbai', date: '2024-07-27', status: 'Cancelled', staff: 'Mohan' },
+    {
+        id: 'DEL001',
+        customerId: 'CUST-001',
+        products: [{ productId: 'PROD-001', quantity: 2, price: 80 }],
+        scheduledDate: Timestamp.fromDate(new Date('2024-07-28')),
+        status: 'delivered',
+        address: { street: '123, MG Road', area: 'Koramangala', city: 'Bangalore', pincode: '560034' },
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
+    {
+        id: 'DEL002',
+        customerId: 'CUST-002',
+        products: [{ productId: 'PROD-001', quantity: 1, price: 80 }],
+        scheduledDate: Timestamp.fromDate(new Date('2024-07-28')),
+        status: 'in_transit',
+        address: { street: '456, Park Street', area: 'Park Circus', city: 'Kolkata', pincode: '700016' },
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
+    {
+        id: 'DEL003',
+        customerId: 'CUST-003',
+        products: [{ productId: 'PROD-002', quantity: 1, price: 50 }],
+        scheduledDate: Timestamp.fromDate(new Date('2024-07-29')),
+        status: 'scheduled',
+        address: { street: 'F-Block, Inner Circle', area: 'Connaught Place', city: 'New Delhi', pincode: '110001' },
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+    },
 ];
 
 const inventory = [
-    { id: 'PROD-001', product: '20L Water Jar', price: 80, stock: 450, total: 600, circulation: 150 },
-    { id: 'PROD-002', product: '10L Water Jar', price: 50, stock: 200, total: 300, circulation: 100 },
-    { id: 'PROD-003', product: '5L Water Bottle', price: 30, stock: 800, total: 1000, circulation: 200 },
-    { id: 'PROD-004', product: '1L Water Bottle (Case of 12)', price: 120, stock: 1500, total: 2000, circulation: 500 },
+    { id: 'INV-001', productId: 'PROD-001', totalStock: 600, availableStock: 450, jarsInCirculation: 150, jarsAtCustomers: 100, lostJars: 5, lastUpdated: Timestamp.now() },
+    { id: 'INV-002', productId: 'PROD-002', totalStock: 300, availableStock: 200, jarsInCirculation: 100, jarsAtCustomers: 70, lostJars: 2, lastUpdated: Timestamp.now() },
 ];
 
 const invoices = [
-    { id: 'INV-001', customer: 'Ravi Kumar', date: '2024-07-28', amount: 1250, status: 'Paid' },
-    { id: 'INV-002', customer: 'Sunita Sharma', date: '2024-07-28', amount: 550, status: 'Due' },
-    { id: 'INV-003', customer: 'Priya Patel', date: '2024-07-29', amount: 120, status: 'Due' },
-    { id: 'INV-004', customer: 'Anjali Gupta', date: '2024-07-20', amount: 800, status: 'Overdue' },
-    { id: 'INV-005', customer: 'Arjun Singh', date: '2024-07-27', amount: 300, status: 'Paid' },
+    {
+        id: 'INV-001',
+        customerId: 'CUST-001',
+        deliveryIds: ['DEL001'],
+        amount: 160,
+        dueDate: Timestamp.fromDate(new Date('2024-08-10')),
+        status: 'paid',
+        paidAt: Timestamp.fromDate(new Date('2024-07-29')),
+        createdAt: Timestamp.now(),
+    },
+    {
+        id: 'INV-002',
+        customerId: 'CUST-002',
+        deliveryIds: [],
+        amount: 550,
+        dueDate: Timestamp.fromDate(new Date('2024-08-12')),
+        status: 'overdue',
+        createdAt: Timestamp.now(),
+    },
+    {
+        id: 'INV-003',
+        customerId: 'CUST-003',
+        deliveryIds: [],
+        amount: 120,
+        dueDate: Timestamp.fromDate(new Date('2024-08-15')),
+        status: 'sent',
+        createdAt: Timestamp.now(),
+    },
 ];
 
+// This data is not part of the main schema, but used on the dashboard.
+// We can remove it or adapt it later.
 const recentDeliveries = [
   { id: 'REC-001', customer: 'Amit Sharma', address: 'A-123, Sector 62, Noida', status: 'Delivered', amount: 250 },
   { id: 'REC-002', customer: 'Priya Singh', address: 'B-45, Phase 3, Mohali', status: 'Pending', amount: 150 },
@@ -65,6 +166,7 @@ export async function seedDatabase() {
     try {
         await Promise.all([
             seedCollection('customers', customers),
+            seedCollection('products', products),
             seedCollection('deliveries', deliveries),
             seedCollection('inventory', inventory),
             seedCollection('invoices', invoices),
