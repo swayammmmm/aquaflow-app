@@ -59,7 +59,7 @@ async function getDeliveries(): Promise<Delivery[]> {
             address: `${data.address.street}, ${data.address.city}`,
             date: (data.scheduledDate as Timestamp).toDate().toLocaleDateString(),
             staff: staff?.name || 'Unassigned',
-            status: data.status.charAt(0).toUpperCase() + data.status.slice(1).replace('_', ' '),
+            status: data.status.charAt(0).toUpperCase() + data.status.slice(1).replace(/_/g, ' '),
         }
     });
 }
@@ -107,7 +107,7 @@ export default async function DeliveriesPage() {
                         <TableBody>
                         {deliveries.map((delivery) => (
                             <TableRow key={delivery.id}>
-                            <TableCell className="font-medium">{delivery.id}</TableCell>
+                            <TableCell className="font-medium">{delivery.id.substring(0, 7)}</TableCell>
                             <TableCell>{delivery.customer}</TableCell>
                             <TableCell className="text-muted-foreground">{delivery.address}</TableCell>
                             <TableCell>{delivery.date}</TableCell>
@@ -123,10 +123,10 @@ export default async function DeliveriesPage() {
                                     }
                                     className={
                                         delivery.status === 'Delivered'
-                                        ? 'bg-accent text-accent-foreground'
+                                        ? 'bg-accent text-accent-foreground capitalize'
                                         : delivery.status === 'Failed'
-                                        ? 'bg-destructive/20 text-destructive'
-                                        : ''
+                                        ? 'bg-destructive/20 text-destructive capitalize'
+                                        : 'capitalize'
                                     }
                                     >
                                     {delivery.status}
