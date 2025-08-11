@@ -20,6 +20,7 @@ import {
   LifeBuoy,
   LogOut,
   Droplet,
+  ScanLine,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -31,6 +32,7 @@ const menuItems = [
   { href: "/inventory", label: "Inventory", icon: Package },
   { href: "/billing", label: "Billing", icon: FileText },
   { href: "/routes", label: "Route Optimizer", icon: Map },
+  { href: "/scanner", label: "Scanner", icon: ScanLine },
 ];
 
 export default function AppSidebar() {
